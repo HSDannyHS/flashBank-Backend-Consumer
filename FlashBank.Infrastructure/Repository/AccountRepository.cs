@@ -25,7 +25,39 @@ namespace FlashBank.Infrastructure.Repository
             _cache = cache;
         }
 
-        async public Task<List<TransactionDto>> GetHistoryQuery(HistoryQueryDTO query)
+        public async Task<long> GetBalanceXAccount(string account)
+        {
+            var balance = await _context.Account
+            .AsNoTracking()
+            .Where(x => x.AccountNumber == account)
+            .Select(x => x.Balance)
+            .FirstOrDefaultAsync();
+
+            return balance;
+        }
+        public async Task UpdateTransactionStatus(string sagaId, string status)
+        {
+            try
+            {
+                var existing = await _context.Transactions
+                    .FirstOrDefaultAsync(x => x.SagaId == sagaId);
+
+                if (existing == null)
+                {
+                    throw new Exception($"Transacción no encontrada para SagaId: {sagaId}");
+                }
+
+                existing.Status = status;
+
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                // loggear error
+                throw;
+            }
+        }
+        public async Task<List<TransactionDto>> GetHistoryQuery(HistoryQueryDTO query)
         {
             var today = DateTime.Today;
             var firstDayCurrentMonth = new DateTime(today.Year, today.Month, 1);
@@ -35,11 +67,9 @@ namespace FlashBank.Infrastructure.Repository
             string cacheKey = string.Empty;
             if (useCache)
             {
-                // Clave: account + mes literal (ej: "account:ACC001:2026-02")
                 cacheKey = $"account:{query.AccountId}:{query.StarDate:yyyy-MM}";
             }
 
-            // --- 1. Intentar obtener del cache si corresponde ---
             if (useCache)
             {
                 var cached = await _cache.GetAsync<List<TransactionDto>>(cacheKey);
@@ -53,7 +83,7 @@ namespace FlashBank.Infrastructure.Repository
             }
             var startDateUtc = DateTime.SpecifyKind(query.StarDate, DateTimeKind.Utc);
             var endDateUtc = DateTime.SpecifyKind(query.EndDate, DateTimeKind.Utc);
-            // --- 2. Consultar la DB ---
+            
             var dataQuery = _context.Transactions
                 .Where(x => x.AccountId == query.AccountId)
                 .Where(x => x.DateProcess.Date >= startDateUtc.Date)
@@ -68,13 +98,11 @@ namespace FlashBank.Infrastructure.Repository
                 })
                 .ToListAsync();
 
-            // --- 3. Guardar en Redis si corresponde ---
             if (useCache)
             {
                 await _cache.SetAsync(cacheKey, data, TimeSpan.FromDays(30));
             }
 
-            // --- 4. Aplicar paginación ---
             return data
                 .Skip((query.Page - 1) * query.PageSize)
                 .Take(query.PageSize)
@@ -98,12 +126,8 @@ namespace FlashBank.Infrastructure.Repository
 
             return result.ToList();
 
-            //var data = await _context.Transactions.FromSqlRaw("SELECT * FROM get_account_history(@p0, @p1, @p2)",
-            //    query.AccountId, query.Page, query.PageSize)
-            //    .ToListAsync();
-
-            //return data;
         }
+
         
     }
 }

@@ -1,5 +1,7 @@
 ﻿using FlashBank.Application.DTO;
 using FlashBank.Application.Interfaces;
+using FlashBank.Application.UseCases.Account;
+using FlashBank.Domain.Interfaces.Repository;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,27 +12,29 @@ namespace FlashBank.Application.UseCases
 {
     public class ProcessTransacctionInitHandler : IKafkaConsumer
     {
-        //private readonly IAlmacenSagaTransacciones _almacenSaga;
+        private readonly IAccountService _accountService;
+        private readonly ITransactionService _transactionService;
 
-        public ProcessTransacctionInitHandler()
+        public ProcessTransacctionInitHandler(IAccountService accountService, ITransactionService transactionService)
         {
+            _accountService = accountService;
+            _transactionService = transactionService;
         }
 
-        public Task ProcessConsumerInitAsync(TransactionRecordDTO evento, CancellationToken cancellationToken)
+        public async Task ProcessConsumerInitAsync(TransactionRecordDTO evento, CancellationToken cancellationToken)
         {
-            //var transaccion = Transaccion.Restaurar(
-            //    evento.TransactionId,
-            //    evento.SagaId,
-            //    evento.Amount,
-            //    evento.Currency,
-            //    evento.Description,
-            //    EstadoTransaccion.Pending,
-            //    DateTime.SpecifyKind(evento.CreatedAtUtc, DateTimeKind.Utc),
-            //    null);
-            
-            Console.Write("Termino... :::: " + evento);
+            var balance = await _accountService.GetBalanceXAccount(evento.Account);
 
-            return Task.CompletedTask;
+            if (balance < evento.Amount)
+            {
+                await _accountService.UpdateTransactionStatus(evento.SagaId,"REJECTED");
+
+                return;
+            }
+
+            await _accountService.UpdateTransactionStatus(evento.SagaId, "APPROVED");
+            long baanceResult = balance += evento.Amount;
+            await _transactionService.UpdateBalance(evento.Account, baanceResult);
         }
     }
 }

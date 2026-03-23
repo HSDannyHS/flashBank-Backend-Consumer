@@ -11,5 +11,8 @@ namespace FlashBank.Domain.Interfaces.Repository
     public interface IAccountRepository
     {
         Task<List<TransactionDto>> GetHistoryQuery(HistoryQueryDTO query);
+        Task<long> GetBalanceXAccount(string account);
+
+        Task UpdateTransactionStatus(string sagaId, string status);
     }
 }

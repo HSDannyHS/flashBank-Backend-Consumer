@@ -11,6 +11,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using FlashBank.Application.Interfaces;
+using System.Text.Json.Serialization;
 
 namespace FlashBank.Infrastructure.Kafka.Messaging
 {
@@ -19,6 +20,11 @@ namespace FlashBank.Infrastructure.Kafka.Messaging
         private readonly KafkaOptions _opcionesKafka;
         private readonly IServiceScopeFactory _serviceScopeFactory;
         //private readonly ILogger<TransactionInitiatedConsumerWorker> _logger;
+        private static readonly JsonSerializerOptions JsonDeserializerOptions = new()
+        {
+            PropertyNameCaseInsensitive = true,
+            NumberHandling = JsonNumberHandling.AllowReadingFromString
+        };
 
         public KafkaConsumer(
             IOptions<KafkaOptions> opcionesKafka,
@@ -53,11 +59,7 @@ namespace FlashBank.Infrastructure.Kafka.Messaging
             consumer.Subscribe(_opcionesKafka.TopicoTransactionInicio);
             Console.WriteLine("Escuchando topico...");
 
-            //_logger.LogInformation(
-            //    "Consumer TransactionInitiated escuchando topic {Topic} con groupId {GroupId}",
-            //    _opcionesKafka.TopicoTransactionInicio,
-            //    _opcionesKafka.ConsumerGroupTransacciones);
-
+            
             while (!cancellationToken.IsCancellationRequested)
             {
                 try
@@ -68,10 +70,9 @@ namespace FlashBank.Infrastructure.Kafka.Messaging
                         continue;
                     }
 
-                    var evento = JsonSerializer.Deserialize<TransactionRecordDTO>(result.Message.Value);
+                    var evento = JsonSerializer.Deserialize<TransactionRecordDTO>(result.Message.Value, JsonDeserializerOptions);
                     if (evento is null)
                     {
-                        //_logger.LogWarning("Se recibio un mensaje vacio o invalido en el topic {Topic}", _opcionesKafka.TopicoTransactionInicio);
                         continue;
                     }
 
@@ -80,10 +81,6 @@ namespace FlashBank.Infrastructure.Kafka.Messaging
 
                     procesador.ProcessConsumerInitAsync(evento, cancellationToken).GetAwaiter().GetResult();
                     Console.WriteLine("Evento: " + evento);
-                    //_logger.LogInformation(
-                    //    "TransactionInitiated procesada. SagaId: {SagaId}, TransactionId: {TransactionId}",
-                    //    evento.SagaId,
-                    //    evento.TransactionId);
                 }
                 catch (OperationCanceledException)
                 {

@@ -11,5 +11,10 @@ namespace FlashBank.Application.Interfaces
     public interface IAccountService
     {
         Task<ResultService> GetHistoryQuery(string accountId, int page, int pageSize, DateTime starDate, DateTime endDate);
+
+        Task<long> GetBalanceXAccount(string accountId);
+
+        Task UpdateTransactionStatus(string sagaId, string status);
+        
     }
 }

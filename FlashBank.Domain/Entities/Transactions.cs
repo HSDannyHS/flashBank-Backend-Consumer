@@ -15,14 +15,24 @@ namespace FlashBank.Domain.Entities
         [Column("ID")]
         public int Id { get; set; }
 
+
+        [Column("SAGAID")]
+        public string SagaId { get; set; }
+
         [Column("ACCOUNTNUMBER")]
         public string AccountId { get; set; }
+
+        [Column("MONEY")]
+        public string Money { get; set; }
 
         [Column("AMOUNT")]
         public long Amount { get; set; }
 
         [Column("STATUS")]
         public string Status { get; set; }
+
+        [Column("DESCRIPTION")]
+        public string Description { get; set; }
 
         [Column("DATEPROCESS")]
         public DateTime DateProcess { get; set; }

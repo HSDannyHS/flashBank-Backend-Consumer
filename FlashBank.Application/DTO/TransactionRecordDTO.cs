@@ -7,9 +7,10 @@ using System.Threading.Tasks;
 namespace FlashBank.Application.DTO
 {
     public sealed record TransactionRecordDTO(
-    Guid SagaId,
+    string SagaId,
     //Guid TransactionId,
-    decimal Amount,
+    string Account,
+    long Amount,
     string Currency,
     string Description,
     DateTime CreatedAtUtc);

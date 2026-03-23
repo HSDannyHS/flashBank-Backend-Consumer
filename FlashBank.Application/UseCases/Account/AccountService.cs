@@ -35,5 +35,15 @@ namespace FlashBank.Application.UseCases.Account
             var result = await _repository.GetHistoryQuery(query);
             return new Domain.DTO.ResultService { success = true, codError = CodeExceptions.COD200, messaje = "Ok.", data = result};
         }
+        public async Task<long> GetBalanceXAccount(string accountId)
+        {
+            var result = await _repository.GetBalanceXAccount(accountId);
+            return result;
+        }
+
+        public async Task UpdateTransactionStatus(string sagaId, string status)
+        {
+            await _repository.UpdateTransactionStatus(sagaId, status);
+        }
     }
 }

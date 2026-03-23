@@ -21,7 +21,6 @@ namespace FlashBank.Api.Controller
         [HttpGet("{accountId}/history")]
         public async Task<IActionResult> GetHistory(string accountId, [FromQuery] DateTime startDate, [FromQuery] DateTime endDate, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
-            //_logger.LogInformation("Start: SearchFiles - Email: {Limit}", request.Limit);
             var result = await _accountService.GetHistoryQuery(accountId, page, pageSize, startDate, endDate);
 
             return Ok(result);

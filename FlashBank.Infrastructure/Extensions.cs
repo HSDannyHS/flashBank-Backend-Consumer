@@ -21,9 +21,9 @@ namespace FlashBank.Infrastructure
             ConexionUrl.Initialize(configuration);
             services.AddScoped<IContextDatabase, ContextDatabase>();
             services.AddScoped<IAccountRepository, AccountRepository>();
-           services.AddScoped<ICacheService, CacheService>();
-            //services.AddScoped<IFileRepository, FileRepository>();
-            //services.AddScoped<INewsRepository, NewsRepository>();
+            services.AddScoped<ITransactionRepository, TransactionRepository>();
+            services.AddScoped<ICacheService, CacheService>();
+
             //services.AddScoped<BasicAuthFilter>();
 
             services.Configure<KafkaOptions>(configuration.GetSection(KafkaOptions.NombreSeccion));
